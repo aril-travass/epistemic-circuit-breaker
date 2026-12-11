@@ -4,9 +4,15 @@
 
 @layer base {
   body {
-    background-color: #070c16;
-    color: #e2e8f0;
+    background-color: #f1f5f9;
+    color: #0f172a;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  html.dark body {
+    background-color: #09090b;
+    color: #f4f4f5;
   }
 }
 
@@ -17,14 +23,26 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b111e;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 3px;
+  background: #cbd5e1;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #94a3b8;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #27272a;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
 }

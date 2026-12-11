@@ -1,0 +1,11 @@
+================================================================================
+EPISTEMIC CIRCUIT BREAKER - PROJECT Q&A LOG
+================================================================================
+All questions and answers regarding this project from this session onward are
+appended below. (See also: docs/HOW_IT_WORKS.md for the detailed pipeline guide.)
+
+--------------------------------------------------------------------------------
+[2026-11-15 16:38] Q&A Log Initialized
+--------------------------------------------------------------------------------
+Future project questions you ask will be appended to this file automatically.
+================================================================================

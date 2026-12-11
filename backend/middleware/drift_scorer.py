@@ -248,15 +248,29 @@ class EpistemicDriftScorer:
                 if m:
                     module_name = m.group(1)
 
+            verified_module = False
             if module_name and not triggered_heuristic:
                 unverified, _ = self._is_unverified_or_hallucinated(module_name, constraints)
                 if unverified:
                     triggered_heuristic = True
+                else:
+                    verified_module = True
 
             # If heuristic is triggered, enforce P_contra >= 0.85 (set to 0.92)
             if triggered_heuristic:
                 p_contra = max(p_contra, 0.92)
                 p_entail = min(p_entail, 0.02)
+                p_neutral = max(0.0, 1.0 - p_contra - p_entail)
+            elif verified_module:
+                # Verified stdlib / installed module should not be falsely contradicted by negative wording in constraints
+                p_contra = min(p_contra, 0.04)
+                p_entail = max(p_entail, 0.90)
+                p_neutral = max(0.0, 1.0 - p_contra - p_entail)
+            elif claim.claim_type in (ClaimType.FUNCTION_SIGNATURE, ClaimType.RETURN_TYPE):
+                # Valid Python AST function signatures / return types (e.g., -> None) should not trigger false NLI contradiction
+                p_contra = min(p_contra, 0.12)
+                if p_entail < 0.70:
+                    p_entail = 0.78
                 p_neutral = max(0.0, 1.0 - p_contra - p_entail)
 
             # Signal 2: Normalized Shannon Entropy (semantic uncertainty) for K=3

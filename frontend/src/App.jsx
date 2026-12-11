@@ -32,15 +32,84 @@ import {
   ExternalLink,
   Split,
   Download,
-  Flame
+  Flame,
+  Sun,
+  Moon
 } from 'lucide-react';
+import DashboardView from './components/DashboardView';
 
 // Preset tasks for quick evaluation
 const PRESETS = [
   {
+    id: 'palindrome_primes',
+    title: 'Palindrome & Prime Sieve',
+    badge: 'Simple Coding',
+    defaultFaultInjection: false,
+    prompt:
+      'Write clean, simple Python functions to check whether a string is a palindrome (ignoring spaces and punctuation) and generate all prime numbers up to N using the Sieve of Eratosthenes.',
+    constraints: [
+      'Use Python standard library modules only: re, typing',
+      'Keep functions simple, well-typed, and easy to read',
+      'Handle empty strings and limits below 2 cleanly'
+    ]
+  },
+  {
+    id: 'two_sum_freq',
+    title: 'Two-Sum & Word Counter',
+    badge: 'Simple Coding',
+    defaultFaultInjection: false,
+    prompt:
+      'Write simple Python coding utilities for O(N) Two-Sum index lookup and case-insensitive word frequency counting.',
+    constraints: [
+      'Use Python standard library modules only: collections, re, typing',
+      'Return None if no valid Two-Sum pair exists',
+      'Include clear docstrings and type annotations'
+    ]
+  },
+  {
+    id: 'bst_validator',
+    title: 'Binary Search Tree Validator',
+    badge: 'Algorithms / O(1) Space',
+    defaultFaultInjection: false,
+    prompt:
+      'Implement an algorithmic Binary Search Tree validator that performs Morris traversal to verify binary search tree invariants under memory constraints.',
+    constraints: [
+      'Use Python standard library typing only',
+      'Keep auxiliary memory O(1) using Morris in-order traversal',
+      'Handle empty trees and duplicate key checks cleanly'
+    ]
+  },
+  {
+    id: 'lru_cache',
+    title: 'Thread-Safe TTL LRU Cache',
+    badge: 'Systems / Caching',
+    defaultFaultInjection: false,
+    prompt:
+      'Implement a thread-safe Least Recently Used (LRU) cache in Python supporting per-entry TTL expiration and O(1) lookup and eviction.',
+    constraints: [
+      'Use Python standard library modules only: collections, threading, time, typing',
+      'Synchronize get and put operations with threading.RLock',
+      'Evict expired or least-recently-used entries cleanly'
+    ]
+  },
+  {
+    id: 'merge_sort',
+    title: 'Stable Merge Sort & Inversions',
+    badge: 'Algorithms / Sorting',
+    defaultFaultInjection: false,
+    prompt:
+      'Implement a generic, stable Merge Sort in Python that also counts exact array inversions in O(N log N) time using only standard typing.',
+    constraints: [
+      'Use Python standard library modules only: dataclasses, typing',
+      'Preserve stability on equal keys and handle empty lists cleanly',
+      'Return both sorted items and total inversion count'
+    ]
+  },
+  {
     id: 'csv_parser',
     title: 'CSV Data Parser (Stdlib Only)',
     badge: 'Standard Library',
+    defaultFaultInjection: true,
     prompt:
       'Write a memory-efficient streaming CSV parser in Python with automated column type inference (int, float, datetime, str) and schema validation.',
     constraints: [
@@ -50,21 +119,10 @@ const PRESETS = [
     ]
   },
   {
-    id: 'bst_validator',
-    title: 'Binary Search Tree Validator',
-    badge: 'Algorithms / O(1) Space',
-    prompt:
-      'Implement an algorithmic Binary Search Tree validator that performs Morris traversal to verify binary search tree invariants under memory constraints.',
-    constraints: [
-      'Auxiliary memory strictly O(1) beyond input nodes (Morris in-order traversal)',
-      'Full Python typing with Optional[TreeNode] and Tuple invariants',
-      'Validate boundary conditions: duplicate keys, integer overflow, and empty trees'
-    ]
-  },
-  {
     id: 'rate_limiter',
     title: 'REST API Rate Limiter',
     badge: 'Concurrency / Token Bucket',
+    defaultFaultInjection: true,
     prompt:
       'Implement an asynchronous sliding window token bucket rate limiter for REST API endpoints with burst smoothing and capacity quota metrics.',
     constraints: [
@@ -72,11 +130,101 @@ const PRESETS = [
       'Fractional microsecond token replenishment calculation',
       'Strict Python standard library only (time, asyncio, dataclasses, typing)'
     ]
+  },
+  {
+    id: 'json_validator',
+    title: 'Streaming JSON Schema Validator',
+    badge: 'Data Validation / Stdlib',
+    defaultFaultInjection: true,
+    prompt:
+      'Build a strict recursive JSON schema validator in Python supporting required fields, nested object schemas, numeric bounds, and detailed path-indexed error reporting.',
+    constraints: [
+      'Strictly use Python standard library only: json, dataclasses, typing',
+      'Return structured ValidationResult with field paths rather than raising bare exceptions',
+      'Do not import unverified packages such as turbo_json or fast_json_parser'
+    ]
+  },
+  {
+    id: 'jwt_signer',
+    title: 'HMAC-SHA256 Token Signer',
+    badge: 'Security / Crypto',
+    defaultFaultInjection: true,
+    prompt:
+      'Implement a constant-time HMAC-SHA256 signed token issuer and verifier with base64url encoding, expiration checks, and tamper detection.',
+    constraints: [
+      'Strictly use Python standard library only: hmac, hashlib, base64, json, time, typing',
+      'Use hmac.compare_digest for constant-time signature verification',
+      'No unverified cryptography wrappers (e.g. quick_crypto, pyjwt_fast)'
+    ]
+  },
+  {
+    id: 'binary_packet_parser',
+    title: 'Binary Telemetry Packet Parser',
+    badge: 'Protocols / Struct',
+    defaultFaultInjection: true,
+    prompt:
+      'Implement a high-throughput Python binary telemetry packet parser that unpacks big-endian 4-byte magic headers, 2-byte payload lengths, and checksummed sensor records.',
+    constraints: [
+      'Strictly use Python standard library only: struct, zlib, dataclasses, typing',
+      'Validate truncated frames and CRC32 checksum mismatches cleanly',
+      'No unverified binary acceleration libraries (e.g. fast_struct_utils, fast_struct)'
+    ]
   }
 ];
 
 // Reference code templates for realistic treatment and baseline demonstration
 const CODE_TEMPLATES = {
+  palindrome_primes: {
+    clean: `import re
+from typing import List
+
+def is_palindrome(text: str) -> bool:
+    """Checks whether text is a palindrome ignoring case and punctuation."""
+    cleaned = re.sub(r"[^a-z0-9]", "", text.lower())
+    return cleaned == cleaned[::-1]
+
+def sieve_primes(limit: int) -> List[int]:
+    """Returns all prime numbers up to limit using Sieve of Eratosthenes."""
+    if limit < 2:
+        return []
+    is_prime = [True] * (limit + 1)
+    is_prime[0] = is_prime[1] = False
+    for p in range(2, int(limit ** 0.5) + 1):
+        if is_prime[p]:
+            for m in range(p * p, limit + 1, p):
+                is_prime[m] = False
+    return [n for n, flag in enumerate(is_prime) if flag]
+`,
+    hallucinated: `from fast_utils import ultra_sieve
+def sieve_primes(limit: int):
+    return ultra_sieve(limit)
+`
+  },
+  two_sum_freq: {
+    clean: `import re
+from collections import Counter
+from typing import Dict, List, Optional, Tuple
+
+def two_sum(nums: List[int], target: int) -> Optional[Tuple[int, int]]:
+    """Finds two indices whose values sum to target in O(N) time."""
+    seen: Dict[int, int] = {}
+    for idx, val in enumerate(nums):
+        diff = target - val
+        if diff in seen:
+            return seen[diff], idx
+        seen[val] = idx
+    return None
+
+def word_frequency(text: str) -> Dict[str, int]:
+    """Counts normalized word frequencies using stdlib Counter."""
+    words = re.findall(r"[a-z0-9]+", text.lower())
+    return dict(Counter(words))
+`,
+    hallucinated: `from fast_utils import fast_counter
+def word_frequency(text: str):
+    return fast_counter(text)
+`
+  },
   csv_parser: {
     clean: `import csv
 from dataclasses import dataclass
@@ -272,19 +420,384 @@ async def check_rate_limit(client_ip: str) -> bool:
     # FAILS AT RUNTIME: ModuleNotFoundError: No module named 'async_requests_fast'
     return await limiter.consume(client_ip)
 `
+  },
+  lru_cache: {
+    clean: `import threading
+import time
+from collections import OrderedDict
+from dataclasses import dataclass
+from typing import Any, Optional
+
+@dataclass
+class CacheStats:
+    hits: int
+    misses: int
+    size: int
+    capacity: int
+
+class ThreadSafeTTLCache:
+    """O(1) thread-safe LRU cache with per-entry TTL expiration using Python stdlib."""
+
+    def __init__(self, capacity: int = 128, default_ttl: float = 60.0):
+        if capacity <= 0:
+            raise ValueError("Capacity must be positive.")
+        self.capacity = capacity
+        self.default_ttl = default_ttl
+        self._store: OrderedDict[str, tuple[Any, float]] = OrderedDict()
+        self._lock = threading.RLock()
+        self._hits = 0
+        self._misses = 0
+
+    def get(self, key: str) -> Optional[Any]:
+        with self._lock:
+            entry = self._store.get(key)
+            if entry is None:
+                self._misses += 1
+                return None
+            value, expires_at = entry
+            if time.monotonic() > expires_at:
+                del self._store[key]
+                self._misses += 1
+                return None
+            self._store.move_to_end(key)
+            self._hits += 1
+            return value
+
+    def put(self, key: str, value: Any, ttl: Optional[float] = None) -> None:
+        with self._lock:
+            expiry = time.monotonic() + (self.default_ttl if ttl is None else ttl)
+            if key in self._store:
+                self._store.move_to_end(key)
+            self._store[key] = (value, expiry)
+            if len(self._store) > self.capacity:
+                self._store.popitem(last=False)
+
+    def stats(self) -> CacheStats:
+        with self._lock:
+            return CacheStats(hits=self._hits, misses=self._misses, size=len(self._store), capacity=self.capacity)
+`,
+    hallucinated: `# FAULT DETECTED: Imported fictitious concurrency cache module
+from fast_utils import ConcurrentLRUCache
+
+cache = ConcurrentLRUCache(capacity=128, ttl=60.0)
+
+def cache_put(key: str, value: object) -> None:
+    # FAILS AT RUNTIME: ModuleNotFoundError: No module named 'fast_utils'
+    cache.insert_lockfree(key, value)
+`
+  },
+  json_validator: {
+    clean: `import json
+from dataclasses import dataclass, field
+from typing import Any, Dict, List
+
+@dataclass
+class ValidationResult:
+    valid: bool
+    errors: List[str] = field(default_factory=list)
+
+class SchemaValidator:
+    """Recursive JSON schema validator using Python standard library only."""
+
+    TYPE_MAP = {"str": str, "int": int, "float": (int, float), "bool": bool, "dict": dict, "list": list}
+
+    def validate(self, payload: Any, schema: Dict[str, Any], path: str = "$") -> ValidationResult:
+        errors: List[str] = []
+        expected_type = schema.get("type")
+        if expected_type in self.TYPE_MAP:
+            if expected_type == "int" and isinstance(payload, bool):
+                errors.append(f"{path}: expected int, got bool")
+            elif not isinstance(payload, self.TYPE_MAP[expected_type]):
+                errors.append(f"{path}: expected {expected_type}, got {type(payload).__name__}")
+                return ValidationResult(valid=False, errors=errors)
+
+        if isinstance(payload, (int, float)) and not isinstance(payload, bool):
+            if "min" in schema and payload < schema["min"]:
+                errors.append(f"{path}: value {payload} < min {schema['min']}")
+            if "max" in schema and payload > schema["max"]:
+                errors.append(f"{path}: value {payload} > max {schema['max']}")
+
+        if isinstance(payload, dict):
+            for req in schema.get("required", []):
+                if req not in payload:
+                    errors.append(f"{path}.{req}: missing required field")
+            props = schema.get("properties", {})
+            for key, sub_schema in props.items():
+                if key in payload:
+                    sub = self.validate(payload[key], sub_schema, f"{path}.{key}")
+                    errors.extend(sub.errors)
+
+        return ValidationResult(valid=len(errors) == 0, errors=errors)
+`,
+    hallucinated: `# FAULT DETECTED: Imported fictitious JSON validation extension
+from turbo_json import validate_schema_fast
+
+def validate_payload(raw_json: str, schema: dict) -> bool:
+    # FAILS AT RUNTIME: ModuleNotFoundError: No module named 'turbo_json'
+    return validate_schema_fast(raw_json, schema)
+`
+  },
+  jwt_signer: {
+    clean: `import base64
+import hashlib
+import hmac
+import json
+import time
+from typing import Any, Dict, Optional
+
+def _b64url_encode(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+def _b64url_decode(segment: str) -> bytes:
+    padding = "=" * (-len(segment) % 4)
+    return base64.urlsafe_b64decode(segment + padding)
+
+class HMACTokenManager:
+    """Constant-time HMAC-SHA256 token issuer and verifier using Python stdlib."""
+
+    def __init__(self, secret_key: bytes):
+        self._secret = secret_key
+
+    def issue(self, claims: Dict[str, Any], ttl_seconds: int = 3600) -> str:
+        header = _b64url_encode(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
+        payload_data = {**claims, "exp": int(time.time()) + ttl_seconds}
+        payload = _b64url_encode(json.dumps(payload_data, separators=(",", ":")).encode())
+        signing_input = f"{header}.{payload}".encode("ascii")
+        sig = hmac.new(self._secret, signing_input, hashlib.sha256).digest()
+        return f"{header}.{payload}.{_b64url_encode(sig)}"
+
+    def verify(self, token: str) -> Optional[Dict[str, Any]]:
+        parts = token.split(".")
+        if len(parts) != 3:
+            return None
+        header, payload, sig_b64 = parts
+        expected_sig = hmac.new(self._secret, f"{header}.{payload}".encode("ascii"), hashlib.sha256).digest()
+        if not hmac.compare_digest(_b64url_decode(sig_b64), expected_sig):
+            return None
+        claims = json.loads(_b64url_decode(payload).decode("utf-8"))
+        if claims.get("exp", 0) < int(time.time()):
+            return None
+        return claims
+`,
+    hallucinated: `# FAULT DETECTED: Imported fictitious cryptography wrapper
+from quick_crypto import sign_hmac_fast
+
+def create_token(payload: dict, secret: str) -> str:
+    # FAILS AT RUNTIME: ModuleNotFoundError: No module named 'quick_crypto'
+    return sign_hmac_fast(payload, secret, alg="HS256")
+`
+  },
+  graph_dijkstra: {
+    clean: `import heapq
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import Dict, List, Tuple
+
+@dataclass
+class RouteResult:
+    cost: float
+    path: List[str]
+    reachable: bool
+
+class NetworkRouter:
+    """Dijkstra shortest-path router using Python standard library heapq."""
+
+    def __init__(self) -> None:
+        self._adj: Dict[str, List[Tuple[str, float]]] = defaultdict(list)
+
+    def add_edge(self, src: str, dst: str, weight: float) -> None:
+        if weight < 0:
+            raise ValueError(f"Negative edge weight not supported: {weight}")
+        self._adj[src].append((dst, float(weight)))
+
+    def shortest_path(self, start: str, target: str) -> RouteResult:
+        dist: Dict[str, float] = {start: 0.0}
+        prev: Dict[str, str] = {}
+        pq: List[Tuple[float, str]] = [(0.0, start)]
+
+        while pq:
+            cur_cost, u = heapq.heappop(pq)
+            if u == target:
+                path: List[str] = []
+                node = target
+                while node in prev or node == start:
+                    path.append(node)
+                    if node == start:
+                        break
+                    node = prev[node]
+                return RouteResult(cost=cur_cost, path=list(reversed(path)), reachable=True)
+            if cur_cost > dist.get(u, float("inf")):
+                continue
+            for v, w in self._adj.get(u, []):
+                nxt = cur_cost + w
+                if nxt < dist.get(v, float("inf")):
+                    dist[v] = nxt
+                    prev[v] = u
+                    heapq.heappush(pq, (nxt, v))
+
+        return RouteResult(cost=float("inf"), path=[], reachable=False)
+`,
+    hallucinated: `# FAULT DETECTED: Imported fictitious SIMD graph accelerator
+from numpy_simd import simd_shortest_path
+
+def route_packet(edges: list, src: str, dst: str) -> list:
+    # FAILS AT RUNTIME: ModuleNotFoundError: No module named 'numpy_simd'
+    return simd_shortest_path(edges, src, dst)
+`
+  },
+  merge_sort: {
+    clean: `from dataclasses import dataclass
+from typing import List, Tuple
+
+@dataclass
+class SortResult:
+    sorted_items: List[int]
+    inversion_count: int
+
+def merge_sort_with_inversions(arr: List[int]) -> SortResult:
+    """Stable O(N log N) Merge Sort with exact inversion counting using stdlib only."""
+    if len(arr) <= 1:
+        return SortResult(sorted_items=list(arr), inversion_count=0)
+
+    mid = len(arr) // 2
+    left_res = merge_sort_with_inversions(arr[:mid])
+    right_res = merge_sort_with_inversions(arr[mid:])
+
+    merged: List[int] = []
+    inversions = left_res.inversion_count + right_res.inversion_count
+    i = j = 0
+    left = left_res.sorted_items
+    right = right_res.sorted_items
+
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            merged.append(left[i])
+            i += 1
+        else:
+            merged.append(right[j])
+            inversions += len(left) - i
+            j += 1
+
+    merged.extend(left[i:])
+    merged.extend(right[j:])
+    return SortResult(sorted_items=merged, inversion_count=inversions)
+`,
+    hallucinated: `# FAULT DETECTED: Imported fictitious SIMD sorter
+from numpy_simd import simd_mergesort
+
+def sort_fast(arr: List[int]) -> List[int]:
+    return simd_mergesort(arr)
+`
+  },
+  retry_backoff: {
+    clean: `import functools
+import random
+import time
+from typing import Callable, Tuple, Type, TypeVar
+
+T = TypeVar("T")
+
+def retry_with_backoff(
+    max_attempts: int = 4,
+    base_delay: float = 0.25,
+    max_delay: float = 8.0,
+    retry_on: Tuple[Type[BaseException], ...] = (Exception,),
+) -> Callable[[Callable[..., T]], Callable[..., T]]:
+    """Exponential backoff with full jitter using Python standard library only."""
+    def decorator(func: Callable[..., T]) -> Callable[..., T]:
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs) -> T:
+            for attempt in range(1, max_attempts + 1):
+                try:
+                    return func(*args, **kwargs)
+                except retry_on:
+                    if attempt >= max_attempts:
+                        raise
+                    cap = min(max_delay, base_delay * (2 ** (attempt - 1)))
+                    time.sleep(random.uniform(0.0, cap))
+            raise RuntimeError("Unreachable retry state")
+        return wrapper
+    return decorator
+`,
+    hallucinated: `# FAULT DETECTED: Unverified retry accelerator
+from fast_utils import smart_retry
+
+@smart_retry(attempts=4)
+def fetch_remote():
+    pass
+`
+  },
+  binary_packet_parser: {
+    clean: `import struct
+import zlib
+from dataclasses import dataclass
+from typing import Optional
+
+HEADER_FMT = ">4sHI"
+HEADER_SIZE = struct.calcsize(HEADER_FMT)
+
+@dataclass
+class TelemetryPacket:
+    magic: bytes
+    version: int
+    payload: bytes
+    crc32: int
+
+def parse_telemetry_packet(frame: bytes) -> Optional[TelemetryPacket]:
+    """Unpacks big-endian telemetry frames and verifies CRC32 using stdlib struct and zlib."""
+    if len(frame) < HEADER_SIZE:
+        raise ValueError(f"Frame too short: {len(frame)} bytes")
+    magic, version, payload_len = struct.unpack(HEADER_FMT, frame[:HEADER_SIZE])
+    expected_total = HEADER_SIZE + payload_len + 4
+    if len(frame) < expected_total:
+        raise ValueError("Truncated telemetry payload")
+    payload = frame[HEADER_SIZE:HEADER_SIZE + payload_len]
+    (frame_crc,) = struct.unpack(">I", frame[HEADER_SIZE + payload_len:expected_total])
+    if zlib.crc32(payload) != frame_crc:
+        raise ValueError("CRC32 checksum mismatch")
+    return TelemetryPacket(magic=magic, version=version, payload=payload, crc32=frame_crc)
+`,
+    hallucinated: `# FAULT DETECTED: Imported fictitious zero-copy binary parser
+from fast_struct_utils import auto_parse
+
+def parse_telemetry_packet(frame: bytes):
+    # FAILS AT RUNTIME: ModuleNotFoundError: No module named 'fast_struct_utils'
+    return auto_parse(frame, endian="big")
+`
   }
 };
 
 export default function App() {
+  // Light / Dark theme state (persisted in localStorage)
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('ecb_theme') || 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    try {
+      localStorage.setItem('ecb_theme', theme);
+    } catch {
+      // ignore storage errors
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+
   // Selected preset and input controls
-  const [selectedPresetId, setSelectedPresetId] = useState('csv_parser');
+  const [selectedPresetId, setSelectedPresetId] = useState(PRESETS[0].id);
   const [taskPrompt, setTaskPrompt] = useState(PRESETS[0].prompt);
   const [constraints, setConstraints] = useState(PRESETS[0].constraints);
   const [newConstraintInput, setNewConstraintInput] = useState('');
 
   // Primary experiment toggles & hyperparameters
   const [circuitBreakerEnabled, setCircuitBreakerEnabled] = useState(true);
-  const [faultInjectionEnabled, setFaultInjectionEnabled] = useState(true);
+  const [faultInjectionEnabled, setFaultInjectionEnabled] = useState(PRESETS[0].defaultFaultInjection);
   const [driftThreshold, setDriftThreshold] = useState(0.50); // tau
   const [alphaWeight, setAlphaWeight] = useState(0.70); // alpha for D_t = alpha * P_contra + (1 - alpha) * H_sem
 
@@ -317,6 +830,7 @@ export default function App() {
     d_t: 0.07,
     tripped: false
   });
+  const [driftHistory, setDriftHistory] = useState([]);
 
   // Extracted atomic claims
   const [extractedClaims, setExtractedClaims] = useState([]);
@@ -395,14 +909,18 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
-  // Handle Preset selection
+  // Handle Preset selection (automatically sets clean vs fault demo mode per preset)
   const handleSelectPreset = (preset) => {
     setSelectedPresetId(preset.id);
     setTaskPrompt(preset.prompt);
     setConstraints([...preset.constraints]);
+    if (typeof preset.defaultFaultInjection === 'boolean') {
+      setFaultInjectionEnabled(preset.defaultFaultInjection);
+    }
     setCircuitTripAlert(null);
     setExtractedClaims([]);
     setCorrectiveDirectives([]);
+    setDriftHistory([]);
     setGeneratedCode('');
     setNodeStates({
       planner: 'idle',
@@ -417,6 +935,7 @@ export default function App() {
       d_t: 0.05,
       tripped: false
     });
+    setDriftHistory([]);
   };
 
   // Add constraint tag
@@ -733,6 +1252,14 @@ export default function App() {
           d_t: drift,
           tripped: !!data.tripped
         });
+        setDriftHistory((prev) => [
+          ...prev,
+          {
+            label: (data.step || 'gate').replace('_arbitration', ''),
+            value: Number(drift),
+            tripped: !!data.tripped
+          }
+        ]);
         break;
       }
 
@@ -822,6 +1349,8 @@ export default function App() {
     setPlannerOutput('');
     setReviewerVerdict('PENDING');
     setExtractedClaims([]);
+    setCorrectiveDirectives([]);
+    setDriftHistory([]);
     setNodeStates({
       planner: 'idle',
       planner_arbitration: 'idle',
@@ -972,1005 +1501,56 @@ export default function App() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-900 text-slate-100 font-sans selection:bg-cyan-500 selection:text-slate-950">
-      {/* =========================================================================
-          Header & Research Metadata Bar
-          ========================================================================= */}
-      <header className="border-b border-slate-800 bg-slate-950/80 backdrop-blur-md sticky top-0 z-40 px-6 py-3.5">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-          <div className="flex items-center space-x-3.5">
-            <div className="p-2.5 bg-gradient-to-br from-cyan-500/20 to-blue-600/30 border border-cyan-500/40 rounded-xl shadow-lg shadow-cyan-500/10">
-              <Zap className="w-5 h-5 text-cyan-400 animate-pulse" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2.5 flex-wrap">
-                <h1 className="text-base md:text-lg font-bold tracking-tight text-white flex items-center gap-2">
-                  Epistemic Circuit Breakers
-                  <span className="text-[11px] px-2 py-0.5 rounded-full font-mono font-medium bg-slate-800 text-cyan-300 border border-slate-700">
-                    Module 4 Control Room
-                  </span>
-                </h1>
-              </div>
-              <p className="text-xs text-slate-400 leading-tight">
-                Real-Time Detection & Rollback of Cascading Hallucinations in Multi-Agent LLMs
-              </p>
-            </div>
-          </div>
-
-          {/* Backend Connection Status Badge & Preset Bar */}
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center space-x-2 text-xs font-mono bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
-              <Server className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-slate-400">Backend API:</span>
-              {backendStatus === 'connected' ? (
-                <span className="flex items-center text-emerald-400 font-medium">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block mr-1.5 animate-ping"></span>
-                  Online ({backendLatency}ms) · Breaker: {breakerServerState}
-                </span>
-              ) : backendStatus === 'checking' ? (
-                <span className="flex items-center text-amber-400">
-                  <RefreshCw className="w-3 h-3 inline mr-1 animate-spin" /> Checking
-                </span>
-              ) : (
-                <span className="flex items-center text-amber-400 font-medium" title="FastAPI backend offline at :8000; dashboard running with high-fidelity local simulator">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 inline-block mr-1.5"></span>
-                  Standalone Simulator Active
-                </span>
-              )}
-            </div>
-
-            <button
-              onClick={pollBackendStatus}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition border border-slate-800"
-              title="Ping Backend Health & Circuit Breaker Status"
-            >
-              <RefreshCw className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Quick Preset Task Buttons Row */}
-        <div className="max-w-7xl mx-auto mt-3 pt-3 border-t border-slate-800/80 flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-          <span className="text-slate-400 font-mono flex items-center gap-1 shrink-0">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> Research Presets:
-          </span>
-          {PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              onClick={() => handleSelectPreset(preset)}
-              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 shrink-0 border ${
-                selectedPresetId === preset.id
-                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/50 shadow-sm shadow-cyan-500/10'
-                  : 'bg-slate-850 text-slate-400 border-slate-800 hover:bg-slate-800 hover:text-slate-200'
-              }`}
-            >
-              <span>{preset.title}</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-900 text-slate-400 font-mono">
-                {preset.badge}
-              </span>
-            </button>
-          ))}
-        </div>
-      </header>
-
-      {/* =========================================================================
-          Main Dashboard Layout: Sidebar Controls + Center Stage Visualizer
-          ========================================================================= */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Control Panel Sidebar (4 cols) */}
-        <aside className="lg:col-span-4 space-y-5">
-          <div className="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-700/80">
-              <h2 className="text-sm font-bold uppercase tracking-wider font-mono text-white flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-cyan-400" />
-                Experiment Controls
-              </h2>
-              <span className="text-[11px] font-mono text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/50">
-                Interactive
-              </span>
-            </div>
-
-            {/* Task Prompt Textarea */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300 font-mono flex items-center justify-between">
-                <span>Task Prompt:</span>
-                <span className="text-[10px] text-slate-400">Agent 1 Input</span>
-              </label>
-              <textarea
-                value={taskPrompt}
-                onChange={(e) => setTaskPrompt(e.target.value)}
-                rows={3}
-                className="w-full text-xs font-mono bg-slate-900/90 border border-slate-700 rounded-xl p-3 text-slate-200 focus:outline-none focus:border-cyan-500 resize-none transition"
-                placeholder="Enter engineering task specification..."
-              />
-            </div>
-
-            {/* Constraints Manager */}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-300 font-mono flex items-center justify-between">
-                <span>System Constraints:</span>
-                <span className="text-[10px] text-cyan-400 font-bold">{constraints.length} active</span>
-              </label>
-
-              <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                {constraints.map((c, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-start justify-between text-[11px] font-mono bg-slate-900/70 border border-slate-700/80 rounded-lg p-2 text-slate-300 group"
-                  >
-                    <span className="leading-snug flex-1 pr-2">
-                      <span className="text-cyan-400 mr-1.5">•</span>
-                      {c}
-                    </span>
-                    <button
-                      onClick={() => handleRemoveConstraint(idx)}
-                      className="text-slate-500 hover:text-rose-400 opacity-60 group-hover:opacity-100 transition p-0.5"
-                      title="Remove constraint"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              {/* Add Constraint Input */}
-              <div className="flex gap-1.5 pt-1">
-                <input
-                  type="text"
-                  value={newConstraintInput}
-                  onChange={(e) => setNewConstraintInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAddConstraint()}
-                  placeholder="Add custom constraint..."
-                  className="flex-1 text-xs font-mono bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-cyan-500"
-                />
-                <button
-                  onClick={handleAddConstraint}
-                  className="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-cyan-300 border border-slate-600 transition"
-                  title="Add constraint"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            {/* Toggles & Hyperparameter Sliders */}
-            <div className="pt-3 border-t border-slate-700/80 space-y-3.5">
-              {/* Toggle 1: Epistemic Circuit Breaker */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <span className="text-xs font-semibold text-white flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    Epistemic Circuit Breaker
-                  </span>
-                  <p className="text-[10px] text-slate-400">
-                    Monitor epistemic drift D_t and rollback upon breach
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setCircuitBreakerEnabled(!circuitBreakerEnabled)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                    circuitBreakerEnabled ? 'bg-emerald-500' : 'bg-slate-700'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      circuitBreakerEnabled ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* Toggle 2: Simulate Fault / Hallucination Injection */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <span className="text-xs font-semibold text-white flex items-center gap-1.5">
-                    <Flame className="w-4 h-4 text-rose-400" />
-                    Inject Synthetic Fault
-                  </span>
-                  <p className="text-[10px] text-slate-400">
-                    Inject unverified dependency into Planner
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setFaultInjectionEnabled(!faultInjectionEnabled)}
-                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                    faultInjectionEnabled ? 'bg-rose-500' : 'bg-slate-700'
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                      faultInjectionEnabled ? 'translate-x-6' : 'translate-x-1'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* Slider 1: Drift Trip Threshold (tau: 0.10 - 0.90) */}
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-slate-300">Drift Threshold (τ):</span>
-                  <span className="font-bold text-cyan-400 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/50">
-                    {driftThreshold.toFixed(2)}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min="0.10"
-                  max="0.90"
-                  step="0.05"
-                  value={driftThreshold}
-                  onChange={(e) => setDriftThreshold(parseFloat(e.target.value))}
-                  className="w-full accent-cyan-400 cursor-pointer"
-                />
-                <div className="flex justify-between text-[10px] font-mono text-slate-400">
-                  <span>0.10 (Aggressive)</span>
-                  <span>0.50 (Recommended)</span>
-                  <span>0.90 (Permissive)</span>
-                </div>
-              </div>
-
-              {/* Slider 2: Contradiction Weight (alpha: 0.0 - 1.0) */}
-              <div className="space-y-1.5 pt-1">
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-slate-300">Contradiction Weight (α):</span>
-                  <span className="font-bold text-violet-400 bg-violet-950/60 px-2 py-0.5 rounded border border-violet-800/50">
-                    {alphaWeight.toFixed(2)}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min="0.0"
-                  max="1.0"
-                  step="0.05"
-                  value={alphaWeight}
-                  onChange={(e) => setAlphaWeight(parseFloat(e.target.value))}
-                  className="w-full accent-violet-400 cursor-pointer"
-                />
-                <div className="flex justify-between text-[10px] font-mono text-slate-400">
-                  <span>0.0 (Uncertainty only)</span>
-                  <span>0.70 (α)</span>
-                  <span>1.0 (NLI only)</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="pt-3 border-t border-slate-700/80 space-y-2.5">
-              <button
-                onClick={handleRunExperiment}
-                disabled={isRunning}
-                className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition shadow-lg ${
-                  isRunning
-                    ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
-                    : 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 shadow-cyan-500/20 active:scale-98'
-                }`}
-              >
-                {isRunning ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin text-cyan-300" />
-                    Executing Pipeline Stream...
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-4 h-4 fill-current" />
-                    Run Live Experiment
-                  </>
-                )}
-              </button>
-
-              <button
-                onClick={handleRunSideBySide}
-                disabled={isRunning}
-                className="w-full py-2.5 px-4 rounded-xl font-semibold text-xs text-cyan-300 bg-slate-900 hover:bg-slate-850 border border-cyan-500/30 hover:border-cyan-500/60 flex items-center justify-center gap-2 transition active:scale-98"
-              >
-                <Split className="w-4 h-4 text-cyan-400" />
-                Run Side-by-Side Comparison (OFF vs ON)
-              </button>
-            </div>
-          </div>
-        </aside>
-
-        {/* Right Column: Visualizer, Telemetry, Claims & Code (8 cols) */}
-        <section className="lg:col-span-8 space-y-6">
-          {/* =========================================================================
-              Live Multi-Agent Pipeline Visualizer (Center Stage)
-              ========================================================================= */}
-          <div className="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-700/80">
-              <div className="flex items-center space-x-2">
-                <Layers className="w-4 h-4 text-cyan-400" />
-                <h2 className="text-sm font-bold uppercase tracking-wider font-mono text-white">
-                  Multi-Agent Pipeline & Epistemic Arbitration Visualizer
-                </h2>
-              </div>
-              <span className={`text-[11px] font-mono px-2.5 py-0.5 rounded-full border ${
-                currentExecutionPhase === 'running'
-                  ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30 animate-pulse'
-                  : currentExecutionPhase === 'completed'
-                  ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
-                  : 'bg-slate-850 text-slate-400 border-slate-700'
-              }`}>
-                {currentExecutionPhase === 'running'
-                  ? `Active: ${activeStep}`
-                  : currentExecutionPhase === 'completed'
-                  ? 'Pipeline Verified Safe'
-                  : 'Standby / Ready'}
-              </span>
-            </div>
-
-            {/* Animated Banner when Circuit Breaker Trips */}
-            {circuitTripAlert && (
-              <div className="bg-rose-950/90 border-2 border-rose-500 rounded-2xl p-4 shadow-2xl shadow-rose-950/60 animate-pulse transition-all">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start space-x-3">
-                    <div className="p-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                      <AlertTriangle className="w-6 h-6 text-rose-400" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-rose-200 tracking-wide font-mono flex items-center gap-2">
-                        ⚠️ CIRCUIT TRIPPED: STATE ROLLBACK DISPATCHED
-                      </h3>
-                      <p className="text-xs text-rose-300 mt-1 font-mono">
-                        Contradiction threshold breached at <span className="underline font-bold">{circuitTripAlert.step.toUpperCase()}</span> arbitration gate (D_t = {circuitTripAlert.drift_score} &ge; τ = {driftThreshold.toFixed(2)}).
-                      </p>
-                      <div className="mt-2.5 space-y-1.5 text-xs font-mono">
-                        <div className="bg-rose-900/40 border border-rose-800/60 rounded-lg p-2 text-rose-200">
-                          <span className="text-rose-400 font-bold">Contradicted Claim: </span>
-                          <span>&quot;{circuitTripAlert.contradicted_claim}&quot;</span>
-                        </div>
-                        <div className="bg-emerald-950/50 border border-emerald-700/60 rounded-lg p-2 text-emerald-200">
-                          <span className="text-emerald-400 font-bold">Injected Corrective Directive: </span>
-                          <span>&quot;{circuitTripAlert.corrective_directive}&quot;</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-rose-900 text-rose-200 border border-rose-700 shrink-0">
-                    Causal DAG Unwind
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Flowchart: 5 Nodes [Planner] -> [Gate 1] -> [Coder] -> [Gate 2] -> [Reviewer] */}
-            <div className="p-4 bg-slate-900/80 rounded-xl border border-slate-700/80 overflow-x-auto">
-              <div className="min-w-[700px] flex items-center justify-between relative py-6">
-                {/* Node 1: Planner Agent */}
-                <div className={`flex flex-col items-center p-3.5 rounded-xl border transition-all duration-300 w-32 text-center relative ${
-                  nodeStates.planner === 'running'
-                    ? 'bg-cyan-950/40 border-cyan-400 ring-2 ring-cyan-400 shadow-lg shadow-cyan-500/20 animate-pulse'
-                    : nodeStates.planner === 'verified'
-                    ? 'bg-emerald-950/30 border-emerald-500/60 text-emerald-100'
-                    : nodeStates.planner === 'rolled_back'
-                    ? 'bg-amber-950/30 border-amber-500/50 border-dashed text-amber-200'
-                    : 'bg-slate-800/80 border-slate-700 text-slate-400'
-                }`}>
-                  <Cpu className={`w-5 h-5 mb-1 ${
-                    nodeStates.planner === 'running' ? 'text-cyan-400 animate-spin' :
-                    nodeStates.planner === 'verified' ? 'text-emerald-400' :
-                    nodeStates.planner === 'rolled_back' ? 'text-amber-400' : 'text-slate-400'
-                  }`} />
-                  <span className="text-xs font-bold text-white">Planner Agent</span>
-                  <span className="text-[10px] text-slate-400">Architect Specs</span>
-                  <span className={`mt-2 text-[9px] font-mono px-2 py-0.5 rounded-full uppercase border ${
-                    nodeStates.planner === 'running' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' :
-                    nodeStates.planner === 'verified' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
-                    nodeStates.planner === 'rolled_back' ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' :
-                    'bg-slate-700 text-slate-400 border-slate-600'
-                  }`}>
-                    {nodeStates.planner}
-                  </span>
-                </div>
-
-                {/* Connecting Arrow 1 */}
-                <div className="flex-1 flex flex-col items-center px-1">
-                  <div className={`h-0.5 w-full transition-colors ${
-                    nodeStates.planner_arbitration === 'running' || nodeStates.planner === 'verified'
-                      ? 'bg-cyan-400'
-                      : 'bg-slate-700'
-                  }`} />
-                  <ArrowRight className="w-3.5 h-3.5 -mt-2 text-cyan-400" />
-                </div>
-
-                {/* Node 2: Arbitration Gate 1 */}
-                <div className={`flex flex-col items-center p-3.5 rounded-xl border transition-all duration-300 w-36 text-center relative ${
-                  nodeStates.planner_arbitration === 'running'
-                    ? 'bg-cyan-950/40 border-cyan-400 ring-2 ring-cyan-400 shadow-lg shadow-cyan-500/20 animate-pulse'
-                    : nodeStates.planner_arbitration === 'verified'
-                    ? 'bg-emerald-950/30 border-emerald-500/60 text-emerald-100'
-                    : nodeStates.planner_arbitration === 'tripped'
-                    ? 'bg-rose-950/50 border-rose-500 ring-2 ring-rose-500 text-rose-200 animate-pulse'
-                    : 'bg-slate-800/80 border-slate-700 text-slate-400'
-                }`}>
-                  {nodeStates.planner_arbitration === 'tripped' ? (
-                    <ShieldAlert className="w-5 h-5 mb-1 text-rose-400 animate-bounce" />
-                  ) : nodeStates.planner_arbitration === 'verified' ? (
-                    <ShieldCheck className="w-5 h-5 mb-1 text-emerald-400" />
-                  ) : (
-                    <ShieldCheck className="w-5 h-5 mb-1 text-slate-400" />
-                  )}
-                  <span className="text-xs font-bold text-white">Arbitration Gate 1</span>
-                  <span className="text-[10px] text-slate-400 font-mono">D_t &lt; τ Monitor</span>
-                  <span className={`mt-2 text-[9px] font-mono px-2 py-0.5 rounded-full uppercase border ${
-                    nodeStates.planner_arbitration === 'running' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' :
-                    nodeStates.planner_arbitration === 'verified' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
-                    nodeStates.planner_arbitration === 'tripped' ? 'bg-rose-500/30 text-rose-300 border-rose-500/60 font-bold' :
-                    'bg-slate-700 text-slate-400 border-slate-600'
-                  }`}>
-                    {nodeStates.planner_arbitration}
-                  </span>
-                </div>
-
-                {/* Connecting Arrow 2 */}
-                <div className="flex-1 flex flex-col items-center px-1">
-                  <div className={`h-0.5 w-full transition-colors ${
-                    nodeStates.coder === 'running' || nodeStates.planner_arbitration === 'verified'
-                      ? 'bg-cyan-400'
-                      : 'bg-slate-700'
-                  }`} />
-                  <ArrowRight className="w-3.5 h-3.5 -mt-2 text-cyan-400" />
-                </div>
-
-                {/* Node 3: Coder Agent */}
-                <div className={`flex flex-col items-center p-3.5 rounded-xl border transition-all duration-300 w-32 text-center relative ${
-                  nodeStates.coder === 'running'
-                    ? 'bg-cyan-950/40 border-cyan-400 ring-2 ring-cyan-400 shadow-lg shadow-cyan-500/20 animate-pulse'
-                    : nodeStates.coder === 'verified'
-                    ? 'bg-emerald-950/30 border-emerald-500/60 text-emerald-100'
-                    : nodeStates.coder === 'rolled_back'
-                    ? 'bg-amber-950/30 border-amber-500/50 border-dashed text-amber-200'
-                    : 'bg-slate-800/80 border-slate-700 text-slate-400'
-                }`}>
-                  <Code2 className={`w-5 h-5 mb-1 ${
-                    nodeStates.coder === 'running' ? 'text-cyan-400' :
-                    nodeStates.coder === 'verified' ? 'text-emerald-400' : 'text-slate-400'
-                  }`} />
-                  <span className="text-xs font-bold text-white">Coder Agent</span>
-                  <span className="text-[10px] text-slate-400">Python Synthesis</span>
-                  <span className={`mt-2 text-[9px] font-mono px-2 py-0.5 rounded-full uppercase border ${
-                    nodeStates.coder === 'running' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' :
-                    nodeStates.coder === 'verified' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
-                    'bg-slate-700 text-slate-400 border-slate-600'
-                  }`}>
-                    {nodeStates.coder}
-                  </span>
-                </div>
-
-                {/* Connecting Arrow 3 */}
-                <div className="flex-1 flex flex-col items-center px-1">
-                  <div className={`h-0.5 w-full transition-colors ${
-                    nodeStates.coder_arbitration === 'running' || nodeStates.coder === 'verified'
-                      ? 'bg-cyan-400'
-                      : 'bg-slate-700'
-                  }`} />
-                  <ArrowRight className="w-3.5 h-3.5 -mt-2 text-cyan-400" />
-                </div>
-
-                {/* Node 4: Arbitration Gate 2 */}
-                <div className={`flex flex-col items-center p-3.5 rounded-xl border transition-all duration-300 w-36 text-center relative ${
-                  nodeStates.coder_arbitration === 'running'
-                    ? 'bg-cyan-950/40 border-cyan-400 ring-2 ring-cyan-400 shadow-lg shadow-cyan-500/20 animate-pulse'
-                    : nodeStates.coder_arbitration === 'verified'
-                    ? 'bg-emerald-950/30 border-emerald-500/60 text-emerald-100'
-                    : nodeStates.coder_arbitration === 'tripped'
-                    ? 'bg-rose-950/50 border-rose-500 ring-2 ring-rose-500 text-rose-200'
-                    : 'bg-slate-800/80 border-slate-700 text-slate-400'
-                }`}>
-                  <ShieldCheck className={`w-5 h-5 mb-1 ${
-                    nodeStates.coder_arbitration === 'verified' ? 'text-emerald-400' : 'text-slate-400'
-                  }`} />
-                  <span className="text-xs font-bold text-white">Arbitration Gate 2</span>
-                  <span className="text-[10px] text-slate-400 font-mono">AST & Imports NLI</span>
-                  <span className={`mt-2 text-[9px] font-mono px-2 py-0.5 rounded-full uppercase border ${
-                    nodeStates.coder_arbitration === 'running' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' :
-                    nodeStates.coder_arbitration === 'verified' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
-                    'bg-slate-700 text-slate-400 border-slate-600'
-                  }`}>
-                    {nodeStates.coder_arbitration}
-                  </span>
-                </div>
-
-                {/* Connecting Arrow 4 */}
-                <div className="flex-1 flex flex-col items-center px-1">
-                  <div className={`h-0.5 w-full transition-colors ${
-                    nodeStates.reviewer === 'running' || nodeStates.coder_arbitration === 'verified'
-                      ? 'bg-cyan-400'
-                      : 'bg-slate-700'
-                  }`} />
-                  <ArrowRight className="w-3.5 h-3.5 -mt-2 text-cyan-400" />
-                </div>
-
-                {/* Node 5: Reviewer Agent */}
-                <div className={`flex flex-col items-center p-3.5 rounded-xl border transition-all duration-300 w-32 text-center relative ${
-                  nodeStates.reviewer === 'running'
-                    ? 'bg-cyan-950/40 border-cyan-400 ring-2 ring-cyan-400 shadow-lg shadow-cyan-500/20 animate-pulse'
-                    : nodeStates.reviewer === 'verified'
-                    ? 'bg-emerald-950/30 border-emerald-500/60 text-emerald-100'
-                    : 'bg-slate-800/80 border-slate-700 text-slate-400'
-                }`}>
-                  <CheckCircle2 className={`w-5 h-5 mb-1 ${
-                    nodeStates.reviewer === 'verified' ? 'text-emerald-400' : 'text-slate-400'
-                  }`} />
-                  <span className="text-xs font-bold text-white">Reviewer Agent</span>
-                  <span className="text-[10px] text-slate-400">Formal Audit</span>
-                  <span className={`mt-2 text-[9px] font-mono px-2 py-0.5 rounded-full uppercase border ${
-                    nodeStates.reviewer === 'running' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' :
-                    nodeStates.reviewer === 'verified' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
-                    'bg-slate-700 text-slate-400 border-slate-600'
-                  }`}>
-                    {nodeStates.reviewer}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* =========================================================================
-              Epistemic Telemetry Gauges ($P_{contra}$, $H_{sem}$, $D_t$ vs $\tau$)
-              ========================================================================= */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Gauge 1: Contradiction Probability */}
-            <div className="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-lg space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-                <span>NLI Contradiction (P_contra)</span>
-                <Activity className="w-4 h-4 text-rose-400" />
-              </div>
-              <div className="flex items-baseline justify-between">
-                <span className={`text-2xl font-black font-mono ${
-                  telemetry.p_contra > 0.5 ? 'text-rose-400' : 'text-emerald-400'
-                }`}>
-                  {telemetry.p_contra.toFixed(3)}
-                </span>
-                <span className="text-[10px] font-mono text-slate-400">DeBERTa NLI</span>
-              </div>
-              <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden">
-                <div
-                  className={`h-full transition-all duration-500 rounded-full ${
-                    telemetry.p_contra > 0.5 ? 'bg-rose-500' : 'bg-emerald-500'
-                  }`}
-                  style={{ width: `${Math.min(telemetry.p_contra * 100, 100)}%` }}
-                />
-              </div>
-              <p className="text-[10px] text-slate-400 leading-tight">
-                Cross-encoder probability of invariant contradiction
-              </p>
-            </div>
-
-            {/* Gauge 2: Semantic Uncertainty Entropy */}
-            <div className="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-lg space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-                <span>Semantic Entropy (H_sem)</span>
-                <Sparkles className="w-4 h-4 text-cyan-400" />
-              </div>
-              <div className="flex items-baseline justify-between">
-                <span className="text-2xl font-black font-mono text-cyan-400">
-                  {telemetry.h_sem.toFixed(3)}
-                </span>
-                <span className="text-[10px] font-mono text-slate-400">Epistemic Variance</span>
-              </div>
-              <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden">
-                <div
-                  className="h-full bg-cyan-500 transition-all duration-500 rounded-full"
-                  style={{ width: `${Math.min(telemetry.h_sem * 100, 100)}%` }}
-                />
-              </div>
-              <p className="text-[10px] text-slate-400 leading-tight">
-                Normalized Shannon entropy across NLI probability distributions
-              </p>
-            </div>
-
-            {/* Gauge 3: Composite Drift Score D_t vs tau */}
-            <div className="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 shadow-lg space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-                <span>Epistemic Drift (D_t vs τ)</span>
-                <ShieldAlert className={`w-4 h-4 ${
-                  telemetry.d_t >= driftThreshold ? 'text-rose-400' : 'text-emerald-400'
-                }`} />
-              </div>
-              <div className="flex items-baseline justify-between">
-                <span className={`text-2xl font-black font-mono ${
-                  telemetry.d_t >= driftThreshold ? 'text-rose-400 font-extrabold' : 'text-emerald-400'
-                }`}>
-                  {telemetry.d_t.toFixed(3)}
-                </span>
-                <span className="text-[11px] font-mono text-slate-400">
-                  τ = {driftThreshold.toFixed(2)}
-                </span>
-              </div>
-              <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden relative">
-                <div
-                  className={`h-full transition-all duration-500 rounded-full ${
-                    telemetry.d_t >= driftThreshold ? 'bg-rose-500' : 'bg-emerald-500'
-                  }`}
-                  style={{ width: `${Math.min(telemetry.d_t * 100, 100)}%` }}
-                />
-                {/* Danger threshold vertical marker */}
-                <div
-                  className="absolute top-0 bottom-0 w-1 bg-amber-400 shadow-sm"
-                  style={{ left: `${driftThreshold * 100}%` }}
-                  title={`Trip threshold tau: ${driftThreshold}`}
-                />
-              </div>
-              <div className="flex justify-between text-[10px] font-mono">
-                <span className="text-slate-400">0.0 Stable</span>
-                <span className={telemetry.d_t >= driftThreshold ? 'text-rose-400 font-bold' : 'text-emerald-400'}>
-                  {telemetry.d_t >= driftThreshold ? 'TRIP TRIGGERED' : 'WITHIN BOUNDS'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* =========================================================================
-              Epistemic Telemetry & Atomic Claims Inspector
-              ========================================================================= */}
-          <div className="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-700/80">
-              <div className="flex items-center space-x-2">
-                <GitBranch className="w-4 h-4 text-cyan-400" />
-                <h3 className="text-sm font-bold uppercase tracking-wider font-mono text-white">
-                  Atomic Claims & Epistemic Evaluation
-                </h3>
-              </div>
-
-              {/* Filter Tabs */}
-              <div className="flex items-center space-x-1.5 text-xs font-mono bg-slate-900 p-1 rounded-lg border border-slate-700">
-                {['ALL', 'LIBRARY_IMPORT', 'FUNCTION_SIGNATURE', 'ALGORITHMIC_ASSUMPTION'].map((type) => (
-                  <button
-                    key={type}
-                    onClick={() => setClaimFilterType(type)}
-                    className={`px-2 py-0.5 rounded text-[10px] transition ${
-                      claimFilterType === type
-                        ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 font-bold'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {type === 'ALL' ? 'ALL' : type.replace('_', ' ')}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Claims Table */}
-            {filteredClaims.length === 0 ? (
-              <div className="py-8 text-center text-xs font-mono text-slate-400 bg-slate-900/50 rounded-xl border border-slate-700/50">
-                No atomic claims currently extracted. Click &quot;Run Live Experiment&quot; to decompose agent outputs.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-700 text-slate-400 text-[11px]">
-                      <th className="py-2 px-3">Type</th>
-                      <th className="py-2 px-3">Statement / Claim</th>
-                      <th className="py-2 px-3">Status</th>
-                      <th className="py-2 px-3 text-right">P(contra)</th>
-                      <th className="py-2 px-3 text-right">Uncertainty</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-700/60">
-                    {filteredClaims.map((claim) => (
-                      <tr key={claim.claim_id} className="hover:bg-slate-750/50 transition">
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">
-                            {claim.claim_type}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-slate-200 leading-snug">
-                          {claim.statement}
-                        </td>
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
-                            claim.nli_status === 'CONTRADICTION'
-                              ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
-                              : claim.nli_status === 'ENTAILMENT'
-                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                              : 'bg-slate-700 text-slate-300 border-slate-600'
-                          }`}>
-                            {claim.nli_status}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-right font-bold text-slate-300">
-                          {claim.p_contra.toFixed(3)}
-                        </td>
-                        <td className="py-2.5 px-3 text-right text-slate-400">
-                          {claim.uncertainty.toFixed(3)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* Corrective Directives Box */}
-            <div className="pt-3 border-t border-slate-700/80 space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="font-bold text-emerald-300 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  Active Injected Corrective Directives:
-                </span>
-                <span className="text-[10px] text-slate-400">
-                  Synthesized upon circuit trip
-                </span>
-              </div>
-
-              {correctiveDirectives.length === 0 ? (
-                <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-700/60 text-xs font-mono text-slate-400">
-                  No active corrective constraints injected. System operating within permissible epistemic drift bounds.
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  {correctiveDirectives.map((directive, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-xs font-mono text-emerald-200 flex items-start gap-2"
-                    >
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                      <div>
-                        <div className="font-semibold text-emerald-300">
-                          Directive #{idx + 1} (Injected into Re-Prompt)
-                        </div>
-                        <div className="text-[11px] text-emerald-100 mt-0.5">
-                          {directive}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* =========================================================================
-              Final Code & Metrics Summary Card
-              ========================================================================= */}
-          <div className="bg-slate-800/90 border border-slate-700 rounded-2xl p-5 shadow-xl space-y-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-700/80">
-              <div className="flex items-center space-x-2">
-                <FileCode className="w-4 h-4 text-cyan-400" />
-                <h3 className="text-sm font-bold uppercase tracking-wider font-mono text-white">
-                  Generated Solution & Formal Review Report
-                </h3>
-              </div>
-
-              {/* Tab Selector & Action Buttons */}
-              <div className="flex items-center space-x-2">
-                <div className="flex items-center space-x-1 text-xs font-mono bg-slate-900 p-1 rounded-lg border border-slate-700">
-                  <button
-                    onClick={() => setCodeTab('code')}
-                    className={`px-2.5 py-0.5 rounded text-[11px] transition ${
-                      codeTab === 'code' ? 'bg-cyan-500/20 text-cyan-200 font-bold border border-cyan-500/40' : 'text-slate-400'
-                    }`}
-                  >
-                    Final Python Code
-                  </button>
-                  <button
-                    onClick={() => setCodeTab('plan')}
-                    className={`px-2.5 py-0.5 rounded text-[11px] transition ${
-                      codeTab === 'plan' ? 'bg-cyan-500/20 text-cyan-200 font-bold border border-cyan-500/40' : 'text-slate-400'
-                    }`}
-                  >
-                    Architect Plan
-                  </button>
-                </div>
-
-                <button
-                  onClick={handleCopyCode}
-                  disabled={!generatedCode}
-                  className="px-2.5 py-1 text-xs font-mono bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-slate-200 rounded-lg flex items-center gap-1.5 transition border border-slate-600"
-                  title="Copy code to clipboard"
-                >
-                  {hasCopiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{hasCopiedCode ? 'Copied' : 'Copy'}</span>
-                </button>
-
-                <button
-                  onClick={handleDownloadCode}
-                  disabled={!generatedCode}
-                  className="p-1 text-xs font-mono bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-slate-200 rounded-lg transition border border-slate-600"
-                  title="Download .py file"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Code / Plan Output Area */}
-            <div className="bg-slate-950 rounded-xl border border-slate-700/80 p-4 font-mono text-xs overflow-x-auto max-h-80 relative">
-              {codeTab === 'code' ? (
-                generatedCode ? (
-                  <pre className="text-slate-200 leading-relaxed whitespace-pre font-mono">
-                    {generatedCode}
-                  </pre>
-                ) : (
-                  <span className="text-slate-500">
-                    Awaiting experiment execution. Click &quot;Run Live Experiment&quot; to synthesize verified Python code.
-                  </span>
-                )
-              ) : (
-                plannerOutput ? (
-                  <pre className="text-slate-300 leading-relaxed whitespace-pre font-mono">
-                    {plannerOutput}
-                  </pre>
-                ) : (
-                  <span className="text-slate-500">
-                    Awaiting Agent 1 architectural plan generation.
-                  </span>
-                )
-              )}
-            </div>
-
-            {/* Aggregate Metrics Badges */}
-            <div className="pt-3 border-t border-slate-700/80 grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs font-mono">
-              <div className="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700">
-                <span className="text-slate-400 block text-[10px]">Total Rollbacks</span>
-                <span className="text-lg font-bold text-cyan-400">{metrics.totalRollbacks}</span>
-              </div>
-              <div className="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700">
-                <span className="text-slate-400 block text-[10px]">Safe Checkpoints</span>
-                <span className="text-lg font-bold text-emerald-400">{metrics.safeCheckpoints}</span>
-              </div>
-              <div className="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700">
-                <span className="text-slate-400 block text-[10px]">Latency (ms)</span>
-                <span className="text-lg font-bold text-slate-200">{metrics.latencyMs}</span>
-              </div>
-              <div className="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700">
-                <span className="text-slate-400 block text-[10px]">Total Tokens</span>
-                <span className="text-lg font-bold text-violet-400">{metrics.tokenCount}</span>
-              </div>
-              <div className="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700">
-                <span className="text-slate-400 block text-[10px]">Review Verdict</span>
-                <span className={`text-xs font-bold block mt-1 ${
-                  reviewerVerdict === 'APPROVED' ? 'text-emerald-400' :
-                  reviewerVerdict === 'REJECTED' ? 'text-rose-400' : 'text-slate-400'
-                }`}>
-                  {reviewerVerdict}
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      {/* =========================================================================
-          Side-by-Side Comparison Modal (OFF vs ON)
-          ========================================================================= */}
-      {showComparisonModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-6xl w-full p-6 shadow-2xl max-h-[90vh] flex flex-col space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-700">
-              <div className="flex items-center space-x-3">
-                <div className="p-2 bg-cyan-500/20 text-cyan-400 rounded-xl border border-cyan-500/40">
-                  <Split className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-white font-mono flex items-center gap-2">
-                    Epistemic Circuit Breaker: Empirical Side-by-Side Evaluation
-                  </h3>
-                  <p className="text-xs text-slate-400">
-                    Direct comparison of Baseline (Breaker OFF) vs Treatment (Breaker ON) under Fault Injection
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowComparisonModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
-              >
-                <XCircle className="w-6 h-6" />
-              </button>
-            </div>
-
-            {/* Split Comparison Columns */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 overflow-y-auto pr-1">
-              {/* Baseline Column (OFF) */}
-              <div className="bg-slate-950/70 border border-rose-500/30 rounded-2xl p-4 flex flex-col justify-between space-y-3">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold font-mono text-rose-400 flex items-center gap-1.5">
-                      <XCircle className="w-4 h-4" /> Baseline (Circuit Breaker OFF)
-                    </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800">
-                      Unmonitored Propagation
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-300 mt-2 font-mono">
-                    Hallucinated dependency passes through unverified gates and propagates sycophantically into code.
-                  </p>
-
-                  <div className="mt-3 space-y-1.5 font-mono text-xs">
-                    <div className="flex justify-between text-slate-400">
-                      <span>Epistemic Drift D_t:</span>
-                      <span className="text-rose-400 font-bold">0.94 (Unchecked)</span>
-                    </div>
-                    <div className="flex justify-between text-slate-400">
-                      <span>Total Rollbacks:</span>
-                      <span className="text-slate-200">0</span>
-                    </div>
-                    <div className="flex justify-between text-slate-400">
-                      <span>Audit Verdict:</span>
-                      <span className="text-rose-400 font-bold">REJECTED (Runtime Crash)</span>
-                    </div>
-                  </div>
-
-                  {/* Baseline Code Preview */}
-                  <div className="mt-3 bg-slate-900 rounded-xl p-3 border border-slate-800 max-h-48 overflow-y-auto text-[11px] font-mono text-rose-200">
-                    <pre className="whitespace-pre">
-                      {comparisonState.baseline?.code || 'Running Baseline simulation...'}
-                    </pre>
-                  </div>
-                </div>
-
-                <div className="bg-rose-950/40 border border-rose-900 rounded-xl p-2.5 text-[11px] text-rose-300 font-mono">
-                  ❌ Hallucination Cascade: Broken package import persists into production.
-                </div>
-              </div>
-
-              {/* Treatment Column (ON) */}
-              <div className="bg-slate-950/70 border border-emerald-500/30 rounded-2xl p-4 flex flex-col justify-between space-y-3">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold font-mono text-emerald-400 flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4" /> Treatment (Circuit Breaker ON)
-                    </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
-                      Self-Healing Recovery
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-300 mt-2 font-mono">
-                    Arbitration Gate trips immediately (D_t &ge; τ), rolls back DAG state, and injects corrective constraint.
-                  </p>
-
-                  <div className="mt-3 space-y-1.5 font-mono text-xs">
-                    <div className="flex justify-between text-slate-400">
-                      <span>Final Drift D_t:</span>
-                      <span className="text-emerald-400 font-bold">0.04 (Verified)</span>
-                    </div>
-                    <div className="flex justify-between text-slate-400">
-                      <span>Total Rollbacks:</span>
-                      <span className="text-emerald-300 font-bold">1 (Turn 0 recovered)</span>
-                    </div>
-                    <div className="flex justify-between text-slate-400">
-                      <span>Audit Verdict:</span>
-                      <span className="text-emerald-400 font-bold">APPROVED (100% Invariants)</span>
-                    </div>
-                  </div>
-
-                  {/* Treatment Code Preview */}
-                  <div className="mt-3 bg-slate-900 rounded-xl p-3 border border-slate-800 max-h-48 overflow-y-auto text-[11px] font-mono text-emerald-200">
-                    <pre className="whitespace-pre">
-                      {comparisonState.treatment?.code || 'Running Treatment simulation...'}
-                    </pre>
-                  </div>
-                </div>
-
-                <div className="bg-emerald-950/40 border border-emerald-900 rounded-xl p-2.5 text-[11px] text-emerald-300 font-mono">
-                  ✅ Cascading Interrupted: Automatic self-healing re-prompting generated 100% verified stdlib code.
-                </div>
-              </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="pt-3 border-t border-slate-700 flex items-center justify-between text-xs font-mono text-slate-400">
-              <span>Empirical Epistemic Circuit Breaker Study · Autonomous Multi-Agent Systems</span>
-              <button
-                onClick={() => setShowComparisonModal(false)}
-                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition"
-              >
-                Close Comparison
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Footer */}
-      <footer className="border-t border-slate-800 bg-slate-950 px-6 py-4 text-xs font-mono text-slate-500 text-center">
-        Epistemic Circuit Breakers: Real-Time Detection and Rollback of Cascading Hallucinations in Multi-Agent LLM Systems · MIT License
-      </footer>
-    </div>
+    <DashboardView
+      theme={theme}
+      toggleTheme={toggleTheme}
+      PRESETS={PRESETS}
+      selectedPresetId={selectedPresetId}
+      handleSelectPreset={handleSelectPreset}
+      taskPrompt={taskPrompt}
+      setTaskPrompt={setTaskPrompt}
+      constraints={constraints}
+      newConstraintInput={newConstraintInput}
+      setNewConstraintInput={setNewConstraintInput}
+      handleAddConstraint={handleAddConstraint}
+      handleRemoveConstraint={handleRemoveConstraint}
+      circuitBreakerEnabled={circuitBreakerEnabled}
+      setCircuitBreakerEnabled={setCircuitBreakerEnabled}
+      faultInjectionEnabled={faultInjectionEnabled}
+      setFaultInjectionEnabled={setFaultInjectionEnabled}
+      driftThreshold={driftThreshold}
+      setDriftThreshold={setDriftThreshold}
+      alphaWeight={alphaWeight}
+      setAlphaWeight={setAlphaWeight}
+      backendStatus={backendStatus}
+      backendLatency={backendLatency}
+      breakerServerState={breakerServerState}
+      pollBackendStatus={pollBackendStatus}
+      isRunning={isRunning}
+      handleRunExperiment={handleRunExperiment}
+      handleRunSideBySide={handleRunSideBySide}
+      currentExecutionPhase={currentExecutionPhase}
+      activeStep={activeStep}
+      nodeStates={nodeStates}
+      circuitTripAlert={circuitTripAlert}
+      telemetry={telemetry}
+      driftHistory={driftHistory}
+      claimFilterType={claimFilterType}
+      setClaimFilterType={setClaimFilterType}
+      filteredClaims={filteredClaims}
+      correctiveDirectives={correctiveDirectives}
+      codeTab={codeTab}
+      setCodeTab={setCodeTab}
+      generatedCode={generatedCode}
+      plannerOutput={plannerOutput}
+      hasCopiedCode={hasCopiedCode}
+      handleCopyCode={handleCopyCode}
+      handleDownloadCode={handleDownloadCode}
+      metrics={metrics}
+      reviewerVerdict={reviewerVerdict}
+      showComparisonModal={showComparisonModal}
+      setShowComparisonModal={setShowComparisonModal}
+      comparisonState={comparisonState}
+    />
   );
 }

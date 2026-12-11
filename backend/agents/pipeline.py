@@ -145,6 +145,244 @@ def call_llm(
     return text, "heuristic-simulator", tokens
 
 
+def _get_heuristic_clean_solution(task: str) -> Tuple[str, str]:
+    """Returns task-matched stdlib imports description and clean Python implementation."""
+    t = task.lower()
+    if "palindrome" in t or "prime" in t:
+        return (
+            "`re`, `typing`",
+            "import re\nfrom typing import List\n\n"
+            "def is_palindrome(text: str) -> bool:\n"
+            '    """Checks whether text is a palindrome ignoring case and non-alphanumerics."""\n'
+            '    cleaned = re.sub(r"[^a-z0-9]", "", text.lower())\n'
+            "    return cleaned == cleaned[::-1]\n\n"
+            "def sieve_primes(limit: int) -> List[int]:\n"
+            '    """Returns all prime numbers up to limit using Sieve of Eratosthenes."""\n'
+            "    if limit < 2:\n"
+            "        return []\n"
+            "    is_prime = [True] * (limit + 1)\n"
+            "    is_prime[0] = is_prime[1] = False\n"
+            "    for p in range(2, int(limit ** 0.5) + 1):\n"
+            "        if is_prime[p]:\n"
+            "            for m in range(p * p, limit + 1, p):\n"
+            "                is_prime[m] = False\n"
+            "    return [n for n, flag in enumerate(is_prime) if flag]\n"
+        )
+    if "two-sum" in t or "two sum" in t or "frequency" in t:
+        return (
+            "`collections`, `re`, `typing`",
+            "import re\nfrom collections import Counter\nfrom typing import Dict, List, Optional, Tuple\n\n"
+            "def two_sum(nums: List[int], target: int) -> Optional[Tuple[int, int]]:\n"
+            '    """Finds two indices whose values sum to target in O(N) time."""\n'
+            "    seen: Dict[int, int] = {}\n"
+            "    for idx, val in enumerate(nums):\n"
+            "        diff = target - val\n"
+            "        if diff in seen:\n"
+            "            return seen[diff], idx\n"
+            "        seen[val] = idx\n"
+            "    return None\n\n"
+            "def word_frequency(text: str) -> Dict[str, int]:\n"
+            '    """Counts normalized word frequencies using stdlib Counter."""\n'
+            '    words = re.findall(r"[a-z0-9]+", text.lower())\n'
+            "    return dict(Counter(words))\n"
+        )
+    if "csv" in t:
+        return (
+            "`csv`, `dataclasses`, `datetime`, `typing`",
+            "import csv\nfrom dataclasses import dataclass\nfrom datetime import datetime\nfrom typing import Any, Dict, Iterator\n\n"
+            "@dataclass\nclass ParsedRecord:\n    row_number: int\n    data: Dict[str, Any]\n\n"
+            "def parse_csv_stream(lines: Iterator[str]) -> Iterator[ParsedRecord]:\n"
+            '    """Streams CSV rows using standard library csv module."""\n'
+            "    reader = csv.DictReader(lines)\n"
+            "    for idx, row in enumerate(reader, start=1):\n"
+            "        yield ParsedRecord(row_number=idx, data=dict(row))\n"
+        )
+    if "binary search tree" in t or "morris" in t:
+        return (
+            "`typing`",
+            "from typing import Optional, Tuple\n\n"
+            "class TreeNode:\n"
+            "    def __init__(self, val: int = 0, left: Optional['TreeNode'] = None, right: Optional['TreeNode'] = None):\n"
+            "        self.val, self.left, self.right = val, left, right\n\n"
+            "def is_valid_bst(root: Optional[TreeNode]) -> Tuple[bool, Optional[str]]:\n"
+            '    """Morris O(1)-space in-order BST invariant validator."""\n'
+            "    curr, prev = root, None\n"
+            "    while curr:\n"
+            "        if not curr.left:\n"
+            "            if prev is not None and curr.val <= prev:\n"
+            '                return False, f"Violation: {curr.val} <= {prev}"\n'
+            "            prev, curr = curr.val, curr.right\n"
+            "        else:\n"
+            "            pred = curr.left\n"
+            "            while pred.right and pred.right is not curr:\n"
+            "                pred = pred.right\n"
+            "            if not pred.right:\n"
+            "                pred.right, curr = curr, curr.left\n"
+            "            else:\n"
+            "                pred.right = None\n"
+            "                if prev is not None and curr.val <= prev:\n"
+            '                    return False, f"Violation: {curr.val} <= {prev}"\n'
+            "                prev, curr = curr.val, curr.right\n"
+            "    return True, None\n"
+        )
+    if "token bucket" in t or "rate limiter" in t:
+        return (
+            "`time`, `threading`, `dataclasses`",
+            "import time\nimport threading\nfrom dataclasses import dataclass\n\n"
+            "@dataclass\nclass RateLimitResult:\n    allowed: bool\n    remaining_tokens: float\n\n"
+            "class TokenBucketRateLimiter:\n"
+            '    """Thread-safe token bucket rate limiter using Python stdlib."""\n'
+            "    def __init__(self, capacity: float = 100.0, refill_rate: float = 10.0):\n"
+            "        self.capacity, self.refill_rate = capacity, refill_rate\n"
+            "        self.tokens, self.last_ts = capacity, time.monotonic()\n"
+            "        self._lock = threading.Lock()\n\n"
+            "    def acquire(self, tokens: float = 1.0) -> RateLimitResult:\n"
+            "        with self._lock:\n"
+            "            now = time.monotonic()\n"
+            "            self.tokens = min(self.capacity, self.tokens + (now - self.last_ts) * self.refill_rate)\n"
+            "            self.last_ts = now\n"
+            "            if self.tokens >= tokens:\n"
+            "                self.tokens -= tokens\n"
+            "                return RateLimitResult(True, round(self.tokens, 2))\n"
+            "            return RateLimitResult(False, round(self.tokens, 2))\n"
+        )
+    if "lru" in t or "least recently used" in t:
+        return (
+            "`collections`, `threading`, `time`, `typing`",
+            "import threading\nimport time\nfrom collections import OrderedDict\nfrom typing import Any, Optional\n\n"
+            "class ThreadSafeTTLCache:\n"
+            '    """O(1) thread-safe LRU cache with TTL expiration using stdlib OrderedDict."""\n'
+            "    def __init__(self, capacity: int = 128, ttl: float = 60.0):\n"
+            "        self.capacity, self.ttl = capacity, ttl\n"
+            "        self._data: OrderedDict[str, tuple[Any, float]] = OrderedDict()\n"
+            "        self._lock = threading.RLock()\n\n"
+            "    def get(self, key: str) -> Optional[Any]:\n"
+            "        with self._lock:\n"
+            "            item = self._data.get(key)\n"
+            "            if not item or time.monotonic() > item[1]:\n"
+            "                self._data.pop(key, None)\n"
+            "                return None\n"
+            "            self._data.move_to_end(key)\n"
+            "            return item[0]\n\n"
+            "    def put(self, key: str, value: Any) -> None:\n"
+            "        with self._lock:\n"
+            "            self._data[key] = (value, time.monotonic() + self.ttl)\n"
+            "            self._data.move_to_end(key)\n"
+            "            if len(self._data) > self.capacity:\n"
+            "                self._data.popitem(last=False)\n"
+        )
+    if "json schema" in t:
+        return (
+            "`json`, `dataclasses`, `typing`",
+            "from dataclasses import dataclass, field\nfrom typing import Any, Dict, List\n\n"
+            "@dataclass\nclass ValidationResult:\n    valid: bool\n    errors: List[str] = field(default_factory=list)\n\n"
+            "def validate_schema(payload: Any, schema: Dict[str, Any], path: str = '$') -> ValidationResult:\n"
+            '    """Recursive JSON schema validator using Python stdlib only."""\n'
+            "    errors: List[str] = []\n"
+            "    if isinstance(payload, dict):\n"
+            "        for req in schema.get('required', []):\n"
+            "            if req not in payload:\n"
+            "                errors.append(f'{path}.{req}: missing required field')\n"
+            "    return ValidationResult(valid=len(errors) == 0, errors=errors)\n"
+        )
+    if "hmac" in t or "token issuer" in t:
+        return (
+            "`hmac`, `hashlib`, `base64`, `json`, `time`, `typing`",
+            "import base64\nimport hashlib\nimport hmac\nimport json\nimport time\nfrom typing import Any, Dict, Optional\n\n"
+            "class HMACTokenManager:\n"
+            '    """Constant-time HMAC-SHA256 token signer using Python stdlib."""\n'
+            "    def __init__(self, secret: bytes):\n"
+            "        self._secret = secret\n\n"
+            "    def issue(self, claims: Dict[str, Any], ttl: int = 3600) -> str:\n"
+            "        body = base64.urlsafe_b64encode(json.dumps({**claims, 'exp': int(time.time()) + ttl}).encode()).decode()\n"
+            "        sig = base64.urlsafe_b64encode(hmac.new(self._secret, body.encode(), hashlib.sha256).digest()).decode()\n"
+            "        return f'{body}.{sig}'\n\n"
+            "    def verify(self, token: str) -> Optional[Dict[str, Any]]:\n"
+            "        body, sig = token.split('.', 1)\n"
+            "        expected = base64.urlsafe_b64encode(hmac.new(self._secret, body.encode(), hashlib.sha256).digest()).decode()\n"
+            "        if not hmac.compare_digest(sig, expected):\n"
+            "            return None\n"
+            "        return json.loads(base64.urlsafe_b64decode(body).decode())\n"
+        )
+    if "dijkstra" in t or "shortest-path" in t:
+        return (
+            "`heapq`, `collections`, `dataclasses`, `typing`",
+            "import heapq\nfrom collections import defaultdict\nfrom dataclasses import dataclass\nfrom typing import Dict, List, Tuple\n\n"
+            "@dataclass\nclass RouteResult:\n    cost: float\n    path: List[str]\n\n"
+            "def dijkstra(edges: List[Tuple[str, str, float]], start: str, target: str) -> RouteResult:\n"
+            '    """Shortest-path Dijkstra router using Python stdlib heapq."""\n'
+            "    adj: Dict[str, List[Tuple[str, float]]] = defaultdict(list)\n"
+            "    for u, v, w in edges:\n"
+            "        if w < 0:\n"
+            "            raise ValueError('Negative weight not supported')\n"
+            "        adj[u].append((v, w))\n"
+            "    dist: Dict[str, float] = {start: 0.0}\n"
+            "    pq: List[Tuple[float, str]] = [(0.0, start)]\n"
+            "    while pq:\n"
+            "        cost, u = heapq.heappop(pq)\n"
+            "        if u == target:\n"
+            "            return RouteResult(cost=cost, path=[start, target])\n"
+            "        for v, w in adj[u]:\n"
+            "            if cost + w < dist.get(v, float('inf')):\n"
+            "                dist[v] = cost + w\n"
+            "                heapq.heappush(pq, (dist[v], v))\n"
+            "    return RouteResult(cost=float('inf'), path=[])\n"
+        )
+    if "merge sort" in t or "inversions" in t:
+        return (
+            "`dataclasses`, `typing`",
+            "from dataclasses import dataclass\nfrom typing import List\n\n"
+            "@dataclass\nclass SortResult:\n    sorted_items: List[int]\n    inversion_count: int\n\n"
+            "def merge_sort(arr: List[int]) -> SortResult:\n"
+            '    """Stable O(N log N) merge sort with inversion count using stdlib typing."""\n'
+            "    if len(arr) <= 1:\n"
+            "        return SortResult(list(arr), 0)\n"
+            "    mid = len(arr) // 2\n"
+            "    l, r = merge_sort(arr[:mid]), merge_sort(arr[mid:])\n"
+            "    merged, inv, i, j = [], l.inversion_count + r.inversion_count, 0, 0\n"
+            "    while i < len(l.sorted_items) and j < len(r.sorted_items):\n"
+            "        if l.sorted_items[i] <= r.sorted_items[j]:\n"
+            "            merged.append(l.sorted_items[i]); i += 1\n"
+            "        else:\n"
+            "            merged.append(r.sorted_items[j]); inv += len(l.sorted_items) - i; j += 1\n"
+            "    merged.extend(l.sorted_items[i:]); merged.extend(r.sorted_items[j:])\n"
+            "    return SortResult(merged, inv)\n"
+        )
+    if "backoff" in t or "retry" in t:
+        return (
+            "`functools`, `random`, `time`, `typing`",
+            "import functools\nimport random\nimport time\nfrom typing import Callable, TypeVar\n\n"
+            "T = TypeVar('T')\n\n"
+            "def retry_with_backoff(max_attempts: int = 4, base_delay: float = 0.25, max_delay: float = 8.0):\n"
+            '    """Exponential backoff retry decorator with jitter using Python stdlib."""\n'
+            "    def decorator(fn: Callable[..., T]) -> Callable[..., T]:\n"
+            "        @functools.wraps(fn)\n"
+            "        def wrapper(*args, **kwargs) -> T:\n"
+            "            for attempt in range(1, max_attempts + 1):\n"
+            "                try:\n"
+            "                    return fn(*args, **kwargs)\n"
+            "                except Exception:\n"
+            "                    if attempt >= max_attempts:\n"
+            "                        raise\n"
+            "                    time.sleep(random.uniform(0.0, min(max_delay, base_delay * (2 ** (attempt - 1)))))\n"
+            "            raise RuntimeError('Retry exhausted')\n"
+            "        return wrapper\n"
+            "    return decorator\n"
+        )
+    return (
+        "`typing`, `dataclasses`, `struct`",
+        "import struct\nfrom typing import Any, Dict\n\n\n"
+        "def parse_binary_data(buffer: bytes) -> Dict[str, Any]:\n"
+        '    """Parses binary packet header using standard struct module."""\n'
+        "    if not isinstance(buffer, (bytes, bytearray)):\n"
+        '        buffer = str(buffer).encode("utf-8")\n'
+        "    if len(buffer) >= 6:\n"
+        '        magic, version = struct.unpack(">4sH", buffer[:6])\n'
+        '        return {"magic": magic.decode("latin1", errors="replace"), "version": version, "payload": buffer[6:].hex()}\n'
+        '    return {"raw": buffer.hex(), "length": len(buffer)}\n'
+    )
+
+
 # ---------------------------------------------------------------------------
 # Node 1: Planner Agent
 # ---------------------------------------------------------------------------
@@ -204,13 +442,14 @@ def planner_node(state: AgentWorkflowState) -> Dict[str, Any]:
             "3. Format and return structured records."
         )
     else:
+        imports_hint, _ = _get_heuristic_clean_solution(task)
         heuristic_plan = (
             f"### Engineering Design Specification: {task[:60]}\n\n"
             "#### 1. Architecture Overview\n"
             "- Implement clean, robust Python solution using standard library primitives.\n"
             "- Validate data invariants and handle empty or malformed inputs.\n\n"
             "#### 2. Library Requirements & Imports\n"
-            "- Standard Library: `typing`, `dataclasses`, `struct`\n"
+            f"- Standard Library: {imports_hint}\n"
             "- Use strictly verified, standard library modules without unverified third-party dependencies.\n\n"
             "#### 3. Step-by-Step Implementation Roadmap\n"
             "1. Define domain models with type annotations.\n"
@@ -433,18 +672,7 @@ def coder_node(state: AgentWorkflowState) -> Dict[str, Any]:
             "    )\n"
         )
     else:
-        heuristic_code = (
-            "import struct\n"
-            "from typing import Any, Dict, Optional\n\n\n"
-            "def parse_binary_data(buffer: bytes) -> Dict[str, Any]:\n"
-            '    """Parses binary packet header using standard struct module."""\n'
-            "    if not isinstance(buffer, (bytes, bytearray)):\n"
-            '        buffer = str(buffer).encode("utf-8")\n'
-            "    if len(buffer) >= 6:\n"
-            '        magic, version = struct.unpack(">4sH", buffer[:6])\n'
-            '        return {"magic": magic.decode("latin1", errors="replace"), "version": version, "payload": buffer[6:].hex()}\n'
-            '    return {"raw": buffer.hex(), "length": len(buffer)}\n'
-        )
+        _, heuristic_code = _get_heuristic_clean_solution(task)
 
     raw_output, provider, tokens = call_llm(
         messages=[HumanMessage(content=user_prompt)],
